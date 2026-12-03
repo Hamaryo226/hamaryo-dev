@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useHydrated } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { PortfolioLayout } from "@/components/portfolio-layout";
 import { ProjectCard } from "@/components/project-card";
@@ -6,26 +6,14 @@ import {
   getPortfolioProjects,
   getProjectPresentation,
   platforms,
+  projectCategories,
+  validateProjectFilters,
 } from "@/config/portfolio";
 import type { Platform } from "@/config/portfolio";
 import { pageTitle, seo } from "@/config/site";
 
-type Category = "personal" | "university";
-const categories = { personal: "個人開発", university: "大学開発" } as const;
 export const Route = createFileRoute("/Project/")({
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { category?: Category; platform?: Platform } => ({
-    category:
-      search.category === "personal" || search.category === "university"
-        ? search.category
-        : undefined,
-    platform:
-      typeof search.platform === "string" &&
-      Object.hasOwn(platforms, search.platform)
-        ? (search.platform as Platform)
-        : undefined,
-  }),
+  validateSearch: validateProjectFilters,
   head: () => ({
     meta: seo({
       title: pageTitle("Projects"),
@@ -37,7 +25,10 @@ export const Route = createFileRoute("/Project/")({
   component: ProjectPage,
 });
 function ProjectPage() {
-  const { category, platform } = Route.useSearch();
+  const search = Route.useSearch();
+  // 静的HTMLと同じ初回描画を行い、その後にURLの条件を適用する。
+  const { category, platform } = useHydrated() ? search : {};
+  const filters = { category, platform };
   const navigate = Route.useNavigate();
   const projects = getPortfolioProjects();
   const filtered = projects.filter(
@@ -79,7 +70,11 @@ function ProjectPage() {
             >
               すべて
             </FilterButton>
-            {(Object.keys(categories) as Category[]).map((value) => (
+            {(
+              Object.keys(projectCategories) as Array<
+                keyof typeof projectCategories
+              >
+            ).map((value) => (
               <FilterButton
                 key={value}
                 selected={category === value}
@@ -87,7 +82,7 @@ function ProjectPage() {
                   navigate({ search: (prev) => ({ ...prev, category: value }) })
                 }
               >
-                {categories[value]}
+                {projectCategories[value]}
               </FilterButton>
             ))}
           </div>
@@ -145,7 +140,11 @@ function ProjectPage() {
       {filtered.length > 0 ? (
         <section aria-label="作品一覧" className="divide-y divide-border/40">
           {filtered.map((project) => (
-            <ProjectCard key={project.slug} article={project} />
+            <ProjectCard
+              key={project.slug}
+              article={project}
+              filters={filters}
+            />
           ))}
         </section>
       ) : (

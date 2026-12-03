@@ -1,7 +1,16 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  useHydrated,
+} from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { getArticleBySlug, getAllArticles } from "@/lib/articles";
-import { getProjectPresentation, platforms } from "@/config/portfolio";
+import {
+  getProjectPresentation,
+  platforms,
+  validateProjectFilters,
+} from "@/config/portfolio";
 import { getArticleSections, getArticleState } from "@/lib/article-schema";
 import { BackButton } from "@/components/back-button";
 import {
@@ -16,6 +25,7 @@ import { WipBanner } from "@/components/wip-banner";
 import { pageTitle, seo } from "@/config/site";
 
 export const Route = createFileRoute("/Project/$slug")({
+  validateSearch: validateProjectFilters,
   loader: ({ params }) => {
     const article = getArticleBySlug(params.slug);
     if (!article) throw notFound();
@@ -39,6 +49,12 @@ export const Route = createFileRoute("/Project/$slug")({
 
 function ProjectDetailPage() {
   const { article } = Route.useLoaderData();
+  const { category: filteredCategory, platform: filteredPlatform } =
+    Route.useSearch();
+  // 静的HTMLは絞り込み条件なしで生成されるため、初回描画後にリンクへ反映する。
+  const filters = useHydrated()
+    ? { category: filteredCategory, platform: filteredPlatform }
+    : undefined;
   const { platform, appIcon } = getProjectPresentation(article);
   const { articleStatus, distribution } = getArticleState(article);
   const sections = getArticleSections(article);
@@ -66,7 +82,11 @@ function ProjectDetailPage() {
   return (
     <PortfolioLayout>
       <div className="py-8 sm:py-10">
-        <BackButton href="/Project" label="プロジェクト一覧に戻る" />
+        <BackButton
+          href="/Project"
+          label="プロジェクト一覧に戻る"
+          search={filters}
+        />
         <header className="mb-8 mt-6 border-b border-border/60 pb-7">
           <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="font-mono">{article.date}</span>
@@ -326,6 +346,7 @@ function ProjectDetailPage() {
                   <Link
                     to="/Project/$slug"
                     params={{ slug: other.slug }}
+                    search={filters}
                     className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
                   >
                     {other.systemname}の詳細を見る
@@ -336,7 +357,11 @@ function ProjectDetailPage() {
           </section>
         )}
         <div className="mt-12 border-t pt-6">
-          <BackButton href="/Project" label="プロジェクト一覧に戻る" />
+          <BackButton
+            href="/Project"
+            label="プロジェクト一覧に戻る"
+            search={filters}
+          />
         </div>
       </div>
     </PortfolioLayout>

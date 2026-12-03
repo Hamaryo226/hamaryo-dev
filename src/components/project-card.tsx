@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { Article } from "@/lib/articles";
 import { getProjectPresentation, platforms } from "@/config/portfolio";
+import type { ProjectFilters } from "@/config/portfolio";
 
 const icons = { web: Globe, apple: Smartphone, desktop: Monitor, bot: Bot };
 
@@ -36,9 +37,11 @@ export function ProjectMark({ article }: { article: Article }) {
 export function ProjectCard({
   article,
   headingLevel = 2,
+  filters,
 }: {
   article: Article;
   headingLevel?: 2 | 3;
+  filters?: ProjectFilters;
 }) {
   const { platform, tags } = getProjectPresentation(article);
   const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -46,6 +49,7 @@ export function ProjectCard({
     <Link
       to="/Project/$slug"
       params={{ slug: article.slug }}
+      search={filters}
       className="group -mx-2 flex min-w-0 items-start gap-3 rounded-lg px-2 py-5 transition-colors hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-offset-4"
     >
       <ProjectMark article={article} />

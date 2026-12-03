@@ -10,6 +10,32 @@ export const platforms = {
 
 export type Platform = keyof typeof platforms;
 
+export const projectCategories = {
+  personal: "個人開発",
+  university: "大学開発",
+} as const satisfies Record<Article["category"], string>;
+
+export type ProjectFilters = {
+  category?: Article["category"];
+  platform?: Platform;
+};
+
+export function validateProjectFilters(
+  search: Record<string, unknown>,
+): ProjectFilters {
+  return {
+    category:
+      search.category === "personal" || search.category === "university"
+        ? search.category
+        : undefined,
+    platform:
+      typeof search.platform === "string" &&
+      Object.hasOwn(platforms, search.platform)
+        ? (search.platform as Platform)
+        : undefined,
+  };
+}
+
 type ProjectPresentation = {
   platform?: Platform;
   appIcon?: string;

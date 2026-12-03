@@ -9,9 +9,15 @@ interface BackButtonProps {
   href: LinkProps["to"];
   label: string;
   className?: string;
+  search?: LinkProps["search"];
 }
 
-export function BackButton({ href, label, className }: BackButtonProps) {
+export function BackButton({
+  href,
+  label,
+  className,
+  search,
+}: BackButtonProps) {
   return (
     <Button
       variant="ghost"
@@ -22,7 +28,7 @@ export function BackButton({ href, label, className }: BackButtonProps) {
         className,
       )}
     >
-      <Link to={href}>
+      <Link to={href} search={search}>
         <ChevronLeft className="h-4 w-4" />
         <span>{label}</span>
       </Link>

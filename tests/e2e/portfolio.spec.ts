@@ -91,6 +91,39 @@ test("project filters persist in URL, reload and browser history", async ({
   await expect(cards).toHaveCount(9);
 });
 
+test("returning from a project restores the list filters", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const listUrl = "/Project?category=personal&platform=apple";
+  await openHydratedPage(page, listUrl);
+  const cards = page
+    .getByRole("region", { name: "作品一覧" })
+    .getByRole("link");
+  await expect(cards).toHaveCount(2);
+  await cards.filter({ hasText: "Strolly" }).click();
+  await expect(page).toHaveURL(
+    "/Project/strolly?category=personal&platform=apple",
+  );
+
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Toggle theme" }),
+  ).toBeVisible();
+  const backLinks = page.getByRole("link", { name: "プロジェクト一覧に戻る" });
+  await expect(backLinks).toHaveCount(2);
+  await expect(backLinks.first()).toHaveAttribute("href", listUrl);
+  await backLinks.last().click();
+  await expect(page).toHaveURL(listUrl);
+  await expect(cards).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: "個人開発", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "iOS / watchOS", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});
+
 test("About is directly served with sitemap metadata and invalid filters are ignored", async ({
   page,
   request,
